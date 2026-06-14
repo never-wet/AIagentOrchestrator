@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CalcPro - Precision Multi-Theme Calculator</title>
+    <!-- Import Google Fonts: Outfit & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            /* Light Theme Variables */
+            --bg-app: #f8fafc;
+            --bg-glass: rgba(255, 255, 255, 0.7);
+            --border-glass: rgba(226, 232, 240, 0.8);
+            --shadow-color: rgba(15, 23, 42, 0.08);
+            
+            --bg-calc: #ffffff;
+            --bg-history: #f1f5f9;
+            --text-primary: #0f172a;
+            --text-secondary: #64748b;
+            
+            /* Buttons */
+            --btn-num-bg: #f8fafc;
+            --btn-num-text: #334155;
+            --btn-num-hover: #f1f5f9;
+            
+            --btn-op-bg: #eff6ff;
+            --btn-op-text: #2563eb;
+            --btn-op-hover: #dbeafe;
+            
+            --btn-fn-bg: #f1f5f9;
+            --btn-fn-text: #475569;
+            --btn-fn-hover: #e2e8f0;
+            
+            --btn-eq-bg: linear-gradient(135deg, #3b82f6, #1d4ed8);
+            --btn-eq-text: #ffffff;
+            --btn-eq-hover: linear-gradient(135deg, #2563eb, #1e40af);
+            
+            --glow-focus: rgba(59, 130, 246, 0.25);
+            --transition-speed: 0.2s;
+        }
+
+        [data-theme="dark"] {
+            /* Dark Theme Variables */
+            --bg-app: #0f172a;
+            --bg-glass: rgba(15, 23, 42, 0.45);
+            --border-glass: rgba(51, 65, 85, 0.5);
+            --shadow-color: rgba(0, 0, 0, 0.35);
+            
+            --bg-calc: #1e293b;
+            --bg-history: #0f172a;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            
+            /* Buttons */
+            --btn-num-bg: #334155;
+            --btn-num-text: #e2e8f0;
+            --btn-num-hover: #475569;
+            
+            --btn-op-bg: #1e1b4b;
+            --btn-op-text: #818cf8;
+            --btn-op-hover: #312e81;
+            
+            --btn-fn-bg: #334155;
+            --btn-fn-text: #cbd5e1;
+            --btn-fn-hover: #475569;
+            
+            --btn-eq-bg: linear-gradient(135deg, #6366f1, #4f46e5);
+            --btn-eq-text: #ffffff;
+            --btn-eq-hover: linear-gradient(135deg, #4f46e5, #4338ca);
+            
+            --glow-focus: rgba(99, 102, 241, 0.35);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: var(--bg-app);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            transition: background var(--transition-speed) ease;
+        }
+
+        /* Container Layout for Calculator + History */
+        .app-container {
+            width: 100%;
+            max-width: 800px;
+            background: var(--bg-glass);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--border-glass);
+            border-radius: 28px;
+            box-shadow: 0 20px 40px var(--shadow-color);
+            overflow: hidden;
+            display: grid;
+            grid-template-columns: 1.2fr 0.8fr;
+            transition: all var(--transition-speed) ease;
+        }
+
+        /* Main Calculator Panel */
+        .calculator-panel {
+            padding: 32px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        /* Header containing Brand and Theme Toggle */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .brand {
+            font-family: 'Outfit', sans-serif;
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #2563eb, #6366f1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .theme-toggle-btn {
+            background: var(--bg-history);
+            border: 1px solid var(--border-glass);
+            color: var(--text-secondary);
+            cursor: pointer;
+            padding: 10px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .theme-toggle-btn:hover {
+            color: var(--text-primary);
+            transform: scale(1.05);
+            background: var(--btn-num-hover);
+        }
+
+        /* Calculator Display Screen */
+        .display-container {
+            background: var(--bg-history);
+            border-radius: 20px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            justify-content: flex-end;
+            min-height: 120px;
+            word-wrap: break-word;
+            word-break: break-all;
+            border: 1px solid var(--border-glass);
+            transition: background var(--transition-speed) ease;
+        }
+
+        .previous-operand {
+            color: var(--text-secondary);
+            font-size: 16px;
+            font-weight: 400;
+            min-height: 24px;
+            margin-bottom: 6px;
+            letter-spacing: 0.5px;
+        }
+
+        .current-operand {
+            color: var(--text-primary);
+            font-size: 38px;
+            font-weight: 600;
+            font-family: 'Outfit', sans-serif;
+            letter-spacing: -0.5px;
+            max-width: 100%;
+            overflow-x: auto;
+            text-align: right;
+            scrollbar-width: none; /* Hide scrollbar Firefox */
+        }
+
+        .current-operand::-webkit-scrollbar {
+            display: none; /* Hide scrollbar Chrome/Safari */
+        }
+
+        /* Buttons Grid Area */
+        .buttons-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        button.calc-btn {
+            border: none;
+            border-radius: 16px;
+            font-size: 20px;
+            font-weight: 500;
+            height: 60px;
+            cursor: pointer;
+            outline: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.15s ease;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.02);
+        }
+
+        button.calc-btn:active {
+            transform: scale(0.96);
+        }
+
+        button.calc-btn:focus-visible {
+            box-shadow: 0 0 0 3px var(--glow-focus);
+        }
+
+        /* Custom Button Theme Colors mapping */
+        .btn-number {
+            background: var(--btn-num-bg);
+            color: var(--btn-num-text);
+            border: 1px solid var(--border-glass);
+        }
+
+        .btn-number:hover {
+            background: var(--btn-num-hover);
+        }
+
+        .btn-operator {
+            background: var(--btn-op-bg);
+            color: var(--btn-op-text);
+            font-weight: 600;
+            font-size: 22px;
+        }
+
+        .btn-operator:hover {
+            background: var(--btn-op-hover);
+        }
+
+        .btn-function {
+            background: var(--btn-fn-bg);
+            color: var(--btn-fn-text);
+        }
+
+        .btn-function:hover {
+            background: var(--btn-fn-hover);
+        }
+
+        .btn-equals {
+            background: var(--btn-eq-bg);
+            color: var(--btn-eq-text);
+            font-size: 24px;
+            font-weight: 600;
+        }
+
+        .btn-equals:hover {
+            background: var(--btn-eq-hover);
+        }
+
+        /* History Tape Sidebar */
+        .history-sidebar {
+            background: var(--bg-history);
+            border-left: 1px solid var(--border-glass);
+            padding: 32px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            max-height: 520px;
+            overflow-y: auto;
+            transition: background var(--transition-speed) ease;
+        }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .history-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-primary);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+
+        .clear-history-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: color 0.15s ease;
+        }
+
+        .clear-history-btn:hover {
+            color: #ef4444;
+        }
+
+        .history-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            overflow-y: auto;
+            flex-grow: 1;
+        }
+
+        .history-item {
+            background: var(--bg-calc);
+            border: 1px solid var(--border-glass);
+            padding: 14px;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 4px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .history-item:hover {
+            transform: translateY(-2px);
+            border-color: var(--btn-op-text);
+            box-shadow: 0 4px 12px var(--shadow-color);
+        }
+
+        .hist-expr {
+            font-size: 12px;
+            color: var(--text-secondary);
+            word-break: break-all;
+        }
+
+        .hist-res {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-primary);
+            word-break: break-all;
+        }
+
+        .history-empty {
+            color: var(--text-secondary);
+            font-size: 14px;
+            text-align: center;
+            padding-top: 40px;
+            font-style: italic;
+        }
+
+        /* Keyboard layout legend footer */
+        .keyboard-hint {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            color: var(--text-secondary);
+            justify-content: center;
+        }
+
+        .kbd-key {
+            background: var(--bg-history);
+            border: 1px solid var(--border-glass);
+            border-radius: 4px;
+            padding: 2px 5px;
+            font-family: monospace;
+            font-weight: bold;
+        }
+
+        /* Responsive Breakpoints */
+        @media (max-width: 680px) {
+            .app-container {
+                grid-template-columns: 1fr;
+            }
+
+            .history-sidebar {
+                border-left: none;
+                border-top: 1px solid var(--border-glass);
+                max-height: 250px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- Main Calculator Section -->
+        <main class="calculator-panel">
+            <div class="header">
+                <span class="brand">CalcPro</span>
+                <button class="theme-toggle-btn" id="theme-toggle" aria-label="Toggle Dark and Light Mode">
+                    <!-- Moon Icon (shown by default in dark mode) -->
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+                </button>
+            </div>
+
+            <!-- Display -->
+            <div class="display-container" aria-live="polite">
+                <div class="previous-operand" id="display-previous" data-previous-operand></div>
+                <div class="current-operand" id="display-current" data-current-operand aria-label="Result: 0">0</div>
+            </div>
+
+            <!-- Keyboard/Buttons Grid -->
+            <div class="buttons-grid">
+                <!-- Row 1 -->
+                <button class="calc-btn btn-function" data-clear aria-label="Clear All">AC</button>
+                <button class="calc-btn btn-function" data-delete aria-label="Delete Last Digit">DEL</button>
+                <button class="calc-btn btn-function" data-sign aria-label="Toggle Positive or Negative">+/-</button>
+                <button class="calc-btn btn-operator" data-operator aria-label="Divide">÷</button>
+                
+                <!-- Row 2 -->
+                <button class="calc-btn btn-number" data-number>7</button>
+                <button class="calc-btn btn-number" data-number>8</button>
+                <button class="calc-btn btn-number" data-number>9</button>
+                <button class="calc-btn btn-operator" data-operator aria-label="Multiply">×</button>
+                
+                <!-- Row 3 -->
+                <button class="calc-btn btn-number" data-number>4</button>
+                <button class="calc-btn btn-number" data-number>5</button>
+                <button class="calc-btn btn-number" data-number>6</button>
+                <button class="calc-btn btn-operator" data-operator aria-label="Subtract">-</button>
+                
+                <!-- Row 4 -->
+                <button class="calc-btn btn-number" data-number>1</button>
+                <button class="calc-btn btn-number" data-number>2</button>
+                <button class="calc-btn btn-number" data-number>3</button>
+                <button class="calc-btn btn-operator" data-operator aria-label="Add">+</button>
+                
+                <!-- Row 5 -->
+                <button class="calc-btn btn-number" data-percent aria-label="Percent">%</button>
+                <button class="calc-btn btn-number" data-number>0</button>
+                <button class="calc-btn btn-number" data-number>.</button>
+                <button class="calc-btn btn-equals" data-equals aria-label="Equals">=</button>
+            </div>
+
+            <!-- Desktop Keyboard Hint -->
+            <div class="keyboard-hint">
+                <span>💡 Press keys on your physical keyboard to compute:</span>
+                <span class="kbd-key">0-9</span>
+                <span class="kbd-key">+</span>
+                <span class="kbd-key">-</span>
+                <span class="kbd-key">*</span>
+                <span class="kbd-key">/</span>
+                <span class="kbd-key">Enter</span>
+            </div>
+        </main>
+
+        <!-- Sidebar Section for History Tape -->
+        <aside class="history-sidebar">
+            <div class="history-header">
+                <span class="history-title">History Tape</span>
+                <button class="clear-history-btn" id="clear-history" aria-label="Clear All History">Clear Tape</button>
+            </div>
+            <ul class="history-list" id="history-list">
+                <li class="history-empty">No history yet</li>
+            </ul>
+        </aside>
+    </div>
+
+    <!-- Link to Javascript Controller -->
+    <script src="script.js"></script>
+</body>
+</html>
