@@ -1,8 +1,8 @@
 module.exports = {
-  // Gemini API Configuration
-  gemini: {
-    apiKey: process.env.GEMINI_API_KEY || '', // Set your API key here or use environment variable
-    model: 'gemini-3.5-flash',
+  // Ollama Local LLM Configuration
+  ollama: {
+    baseUrl: 'http://localhost:11434',
+    model: 'mistral', // default local model (can be llama3, mistral, gemma, etc.)
     maxTokens: 8192,
     temperature: 0.7
   },

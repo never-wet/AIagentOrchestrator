@@ -1,11 +1,7 @@
-import google.generativeai as genai
+import requests
 import json
 import sys
 from typing import Dict, Any
-
-# Configure Gemini API
-def setup_gemini(api_key: str):
-    genai.configure(api_key=api_key)
 
 def parse_json_response(text: str) -> Dict[str, Any]:
     """
@@ -130,24 +126,39 @@ def parse_truncated_json(text: str, default_keys: list) -> Dict[str, Any]:
             
     return result
 
-def get_model(task_data: Dict[str, Any]) -> genai.GenerativeModel:
+def call_ollama(prompt: str, task_data: Dict[str, Any]) -> str:
     """
-    Creates and returns a Gemini model instance using configuration from Node.js.
+    Call local Ollama model running on localhost:11434
     """
     model_config = task_data.get("modelConfig", {})
-    model_name = model_config.get("model", "gemini-3.5-flash")
+    base_url = model_config.get("baseUrl", "http://localhost:11434")
+    model = model_config.get("model", "mistral")
     temperature = model_config.get("temperature", 0.7)
-    max_tokens = model_config.get("maxTokens", 2048)
+    max_tokens = model_config.get("maxTokens", 8192)
     
-    # Upgrade legacy model to a current one
-    if model_name == "gemini-pro" or model_name == "gemini-1.5-flash":
-        model_name = "gemini-3.5-flash"
-        
-    generation_config = genai.GenerationConfig(
-        temperature=temperature,
-        max_output_tokens=max_tokens
-    )
-    return genai.GenerativeModel(model_name, generation_config=generation_config)
+    url = f"{base_url.rstrip('/')}/api/generate"
+    
+    data = {
+        'model': model,
+        'prompt': prompt,
+        'stream': False,
+        'options': {
+            'temperature': temperature,
+            'num_predict': max_tokens
+        }
+    }
+    
+    try:
+        response = requests.post(url, json=data, timeout=120)
+        response.raise_for_status()
+        result = response.json()
+        return result.get('response', '')
+    except requests.exceptions.ConnectionError:
+        return json.dumps({
+            "error": f"Ollama is not running. Start it with: ollama serve. URL tried: {url}"
+        })
+    except Exception as e:
+        return json.dumps({"error": str(e)})
 
 def get_previous_results_context(task_data: Dict[str, Any]) -> str:
     """
@@ -190,13 +201,11 @@ def get_previous_results_context(task_data: Dict[str, Any]) -> str:
     return context
 
 # Manager Agent - decides routing and strategy
-def manager_agent(goal: str, api_key: str, task_data: Dict[str, Any]) -> Dict[str, Any]:
+def manager_agent(goal: str, task_data: Dict[str, Any]) -> Dict[str, Any]:
     """
     Manager agent analyzes the goal and creates a task breakdown.
     Returns tasks with routing info and recommended programming languages.
     """
-    setup_gemini(api_key)
-    
     prompt = f"""You are a task manager AI. Analyze this goal and break it down into specific tasks.
     
 Goal: {goal}
@@ -221,22 +230,19 @@ Also include an "overall_strategy" field explaining the workflow.
 
 Respond ONLY with valid JSON, no other text."""
 
-    model = get_model(task_data)
-    response = model.generate_content(prompt)
+    response_text = call_ollama(prompt, task_data)
     
     try:
-        result = parse_json_response(response.text)
+        result = parse_json_response(response_text)
         return result
     except Exception as e:
-        # Fallback to manual parser
-        return parse_truncated_json(response.text, ["tasks", "overall_strategy"])
+        return parse_truncated_json(response_text, ["tasks", "overall_strategy"])
 
 # Researcher Agent
-def researcher_agent(query: str, api_key: str, task_data: Dict[str, Any]) -> Dict[str, Any]:
+def researcher_agent(query: str, task_data: Dict[str, Any]) -> Dict[str, Any]:
     """
     Researcher agent gathers information on a topic.
     """
-    setup_gemini(api_key)
     context = get_previous_results_context(task_data)
     
     prompt = f"""You are a research expert. Find and summarize relevant information about: {query}
@@ -249,21 +255,19 @@ Provide:
 
 Format as JSON with keys: "findings", "facts", "sources", "summary"."""
 
-    model = get_model(task_data)
-    response = model.generate_content(prompt)
+    response_text = call_ollama(prompt, task_data)
     
     try:
-        result = parse_json_response(response.text)
+        result = parse_json_response(response_text)
         return result
     except Exception:
-        return parse_truncated_json(response.text, ["findings", "facts", "sources", "summary"])
+        return parse_truncated_json(response_text, ["findings", "facts", "sources", "summary"])
 
 # Analyst Agent
-def analyst_agent(data: str, api_key: str, task_data: Dict[str, Any]) -> Dict[str, Any]:
+def analyst_agent(data: str, task_data: Dict[str, Any]) -> Dict[str, Any]:
     """
     Analyst agent analyzes provided data and extracts insights.
     """
-    setup_gemini(api_key)
     context = get_previous_results_context(task_data)
     
     prompt = f"""You are a data analyst. Analyze this information and provide insights:
@@ -278,21 +282,19 @@ Provide:
 
 Format as JSON with keys: "patterns", "insights", "issues_opportunities", "recommendations"."""
 
-    model = get_model(task_data)
-    response = model.generate_content(prompt)
+    response_text = call_ollama(prompt, task_data)
     
     try:
-        result = parse_json_response(response.text)
+        result = parse_json_response(response_text)
         return result
     except Exception:
-        return parse_truncated_json(response.text, ["patterns", "insights", "issues_opportunities", "recommendations"])
+        return parse_truncated_json(response_text, ["patterns", "insights", "issues_opportunities", "recommendations"])
 
 # Coder Agent
-def coder_agent(task: str, language: str, api_key: str, task_data: Dict[str, Any]) -> Dict[str, Any]:
+def coder_agent(task: str, language: str, task_data: Dict[str, Any]) -> Dict[str, Any]:
     """
     Coder agent writes code in the specified programming language.
     """
-    setup_gemini(api_key)
     context = get_previous_results_context(task_data)
     
     prompt = f"""You are an expert programmer. Write code to accomplish this task:
@@ -308,21 +310,19 @@ Requirements:
 
 Format your response as JSON with keys: "code", "explanation", "language", "how_to_run"."""
 
-    model = get_model(task_data)
-    response = model.generate_content(prompt)
+    response_text = call_ollama(prompt, task_data)
     
     try:
-        result = parse_json_response(response.text)
+        result = parse_json_response(response_text)
         return result
     except Exception:
-        return parse_truncated_json(response.text, ["code", "explanation", "language", "how_to_run"])
+        return parse_truncated_json(response_text, ["code", "explanation", "language", "how_to_run"])
 
 # Writer Agent
-def writer_agent(content: str, style: str, api_key: str, task_data: Dict[str, Any]) -> Dict[str, Any]:
+def writer_agent(content: str, style: str, task_data: Dict[str, Any]) -> Dict[str, Any]:
     """
     Writer agent creates polished written content.
     """
-    setup_gemini(api_key)
     context = get_previous_results_context(task_data)
     
     prompt = f"""You are a professional writer. Create polished content based on this information:
@@ -339,53 +339,51 @@ Create well-structured, engaging content with:
 
 Format as JSON with keys: "title", "content", "word_count", "summary"."""
 
-    model = get_model(task_data)
-    response = model.generate_content(prompt)
+    response_text = call_ollama(prompt, task_data)
     
     try:
-        result = parse_json_response(response.text)
+        result = parse_json_response(response_text)
         return result
     except Exception:
-        return parse_truncated_json(response.text, ["title", "content", "word_count", "summary"])
+        return parse_truncated_json(response_text, ["title", "content", "word_count", "summary"])
 
 # Generic Agent Handler
-def run_agent(agent_type: str, task_data: Dict[str, Any], api_key: str) -> Dict[str, Any]:
+def run_agent(agent_type: str, task_data: Dict[str, Any]) -> Dict[str, Any]:
     """
     Routes to the appropriate agent based on type.
     """
     agent_type = agent_type.lower()
     
     if agent_type == "manager":
-        return manager_agent(task_data.get("goal", ""), api_key, task_data)
+        return manager_agent(task_data.get("goal", ""), task_data)
     elif agent_type == "researcher":
         query = task_data.get("input", task_data.get("query", ""))
-        return researcher_agent(query, api_key, task_data)
+        return researcher_agent(query, task_data)
     elif agent_type == "analyst":
         data = task_data.get("input", task_data.get("data", ""))
-        return analyst_agent(data, api_key, task_data)
+        return analyst_agent(data, task_data)
     elif agent_type == "coder":
         task = task_data.get("input", task_data.get("task", ""))
         language = task_data.get("recommended_language", task_data.get("language", "python"))
-        return coder_agent(task, language, api_key, task_data)
+        return coder_agent(task, language, task_data)
     elif agent_type == "writer":
         content = task_data.get("input", task_data.get("content", ""))
         style = task_data.get("style", "professional")
-        return writer_agent(content, style, api_key, task_data)
+        return writer_agent(content, style, task_data)
     else:
         if agent_type == "other":
             content = task_data.get("input", "")
-            return writer_agent(content, "professional", api_key, task_data)
+            return writer_agent(content, "professional", task_data)
         return {"error": f"Unknown agent type: {agent_type}"}
 
 # Main entry point for CLI usage
 if __name__ == "__main__":
-    if len(sys.argv) < 3:
-        print(json.dumps({"error": "Usage: python agents.py <api_key> <agent_type> [task_data_json]"}))
+    if len(sys.argv) < 2:
+        print(json.dumps({"error": "Usage: python agents.py <agent_type> [task_data_json]"}))
         sys.exit(1)
     
-    api_key = sys.argv[1]
-    agent_type = sys.argv[2]
-    task_data = json.loads(sys.argv[3]) if len(sys.argv) > 3 else {}
+    agent_type = sys.argv[1]
+    task_data = json.loads(sys.argv[2]) if len(sys.argv) > 2 else {}
     
-    result = run_agent(agent_type, task_data, api_key)
+    result = run_agent(agent_type, task_data)
     print(json.dumps(result, indent=2))

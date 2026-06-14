@@ -3,10 +3,27 @@ const path = require('path');
 const config = require('./config');
 
 class MultiAgentOrchestrator {
-  constructor(apiKey) {
-    this.apiKey = apiKey;
+  constructor() {
     this.taskHistory = [];
     this.results = {};
+  }
+
+  /**
+   * Check if Ollama is running locally
+   */
+  async checkOllama() {
+    return new Promise((resolve) => {
+      const http = require('http');
+      const targetUrl = config.ollama.baseUrl || 'http://localhost:11434';
+      const req = http.get(targetUrl, { timeout: 1000 }, () => {
+        resolve(true);
+      });
+      req.on('error', () => resolve(false));
+      req.on('timeout', () => {
+        req.abort();
+        resolve(false);
+      });
+    });
   }
 
   /**
@@ -20,9 +37,10 @@ class MultiAgentOrchestrator {
       const fullTaskData = {
         ...taskData,
         modelConfig: {
-          model: config.gemini.model,
-          maxTokens: config.gemini.maxTokens,
-          temperature: config.gemini.temperature
+          baseUrl: config.ollama.baseUrl,
+          model: config.ollama.model,
+          maxTokens: config.ollama.maxTokens,
+          temperature: config.ollama.temperature
         }
       };
       const taskDataJson = JSON.stringify(fullTaskData);
@@ -30,7 +48,6 @@ class MultiAgentOrchestrator {
       const spawnPython = (cmd) => {
         const proc = spawn(cmd, [
           pythonScript,
-          this.apiKey,
           agentType,
           taskDataJson
         ]);
@@ -172,6 +189,15 @@ class MultiAgentOrchestrator {
    * Main orchestration method
    */
   async orchestrate(userGoal) {
+    // Check if local Ollama daemon is active
+    const ollamaRunning = await this.checkOllama();
+    if (!ollamaRunning) {
+      console.error('❌ Ollama is not running');
+      console.error('Please make sure Ollama is installed and running (run: ollama serve)');
+      return null;
+    }
+
+    console.log('✅ Ollama is running locally\n');
     console.log('\n🚀 Starting Multi-Agent Orchestration');
     console.log(`📌 Goal: ${userGoal}\n`);
 

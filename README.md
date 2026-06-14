@@ -1,6 +1,6 @@
-# Multi-Agent AI Orchestrator System
+# Multi-Agent AI Orchestrator System (Local Ollama)
 
-A powerful system that uses a single AI model (Gemini) to orchestrate multiple specialized agents working together. Built with **Node.js frontend** and **Python backend**.
+A powerful system that uses a single local AI model (running via Ollama) to orchestrate multiple specialized agents working together. Built with **Node.js frontend** and **Python backend**. No API keys required, works completely offline, private, and free.
 
 ## 🎯 How It Works
 
@@ -20,66 +20,50 @@ Compile Results
 
 The **Manager Agent** intelligently:
 - Breaks down your goal into specific tasks
-- Decides which agent type is best for each task
+- Decides which agent type is best for each task (Researcher, Analyst, Coder, Writer)
 - Recommends the best programming language if code is needed
 - Defines the workflow strategy
 
-Then each specialized agent executes its task sequentially, passing results forward.
+Then each specialized agent executes its task sequentially, passing results forward to serve as context for successive tasks.
+
+---
 
 ## 🚀 Quick Start
+
+See [QUICKSTART.md](file:///Users/junhapark/documents/github/aiagentorchestrator/QUICKSTART.md) for a 5-minute setup guide.
 
 ### Prerequisites
 - Node.js 14+ installed
 - Python 3.8+ installed
-- Gemini API key (get from https://makersuite.google.com/app/apikey)
+- [Ollama](https://ollama.com) installed and running
 
-### Installation
+### Installation & Setup
 
-1. **Clone or download the project**
-```bash
-cd multi-agent-orchestrator
-```
-
-2. **Install Node.js dependencies**
+1. **Install Node.js dependencies**
 ```bash
 npm install
 ```
 
-3. **Install Python dependencies**
+2. **Install Python dependencies**
 ```bash
 pip install -r requirements.txt
 ```
 
-4. **Set your Gemini API key** (choose one method):
-
-Option A - Environment variable:
+3. **Download a local model** (Mistral is default)
 ```bash
-export GEMINI_API_KEY="your-api-key-here"
+ollama pull mistral
 ```
 
-Option B - Edit config.js:
-```javascript
-gemini: {
-  apiKey: 'your-api-key-here',
-  // ...
-}
-```
-
-### Run the System
-
+4. **Run the System**
 ```bash
 npm start
 ```
-
 Or directly:
 ```bash
 node main.js
 ```
 
-You'll see an interactive prompt:
-```
-📝 Enter your goal (or "quit" to exit): 
-```
+---
 
 ## 📋 Example Goals
 
@@ -87,15 +71,13 @@ Try these to see the system in action:
 
 1. **"Write a blog post about artificial intelligence"**
    - Manager breaks it into: Research → Analyze → Write → Edit
-   - Each agent works on its part
+   - Each agent works on its part using local intelligence.
 
 2. **"Create a Python script that analyzes CSV data and generates a report"**
-   - Manager identifies: Research requirements → Code generation → Documentation
-   - Coder agent picks Python, Analyst agent processes data
+   - Manager identifies: Research requirements → Code generation → Documentation.
+   - Auto-saves code files directly into your workspace.
 
-3. **"Summarize the latest trends in machine learning and create a presentation outline"**
-   - Manager routes to: Researcher → Analyst → Writer
-   - Results flow through the pipeline
+---
 
 ## 🧠 Available Agents
 
@@ -118,14 +100,14 @@ Try these to see the system in action:
 
 ### 4. **Coder Agent**
 - Writes production-ready code
-- Supports: Python, JavaScript, Java, C++, Go, Rust, SQL
+- Automatically saves generated files (HTML, CSS, JS, Python, etc.) to your directory.
 - Includes error handling and documentation
-- Can be asked to pick the best language for the task
 
 ### 5. **Writer Agent**
 - Creates polished written content
 - Styles: Professional, Casual, Academic, Creative
-- Well-structured with intro, body, conclusion
+
+---
 
 ## 🏗️ Architecture
 
@@ -135,7 +117,7 @@ Try these to see the system in action:
 └────────┬────────┘
          │
 ┌─────────────────┐
-│ orchestrator.js │  ← Workflow coordination
+│ orchestrator.js │  ← Workflow coordination & local check
 └────────┬────────┘
          │
     spawn child
@@ -143,162 +125,48 @@ Try these to see the system in action:
          │
 ┌─────────────────┐
 │  agents.py      │  ← AI agent implementations
-│  (Python)       │     (Uses Gemini API)
+│  (Python)       │     (Connects to localhost:11434)
 └─────────────────┘
 ```
 
 **Flow:**
-1. **main.js** - Gets user input
-2. **orchestrator.js** - Manages the workflow, calls Python agents
-3. **agents.py** - Executes actual Gemini API calls for each agent type
-4. **config.js** - Configuration settings
+1. **[main.js](file:///Users/junhapark/documents/github/aiagentorchestrator/main.js)** - Gets user input.
+2. **[orchestrator.js](file:///Users/junhapark/documents/github/aiagentorchestrator/orchestrator.js)** - Manages the workflow, checks if Ollama is running, and calls Python agents.
+3. **[agents.py](file:///Users/junhapark/documents/github/aiagentorchestrator/agents.py)** - Executes actual API requests to Ollama for each agent type.
+4. **[config.js](file:///Users/junhapark/documents/github/aiagentorchestrator/config.js)** - Model selection settings.
 
-## 📊 How Data Flows
-
-```
-User Input
-    ↓
-Node.js main.js (gets goal)
-    ↓
-Node.js orchestrator.js (initializes)
-    ↓
-Python agents.py - Manager Agent
-    ↓ (manager analyzes & returns tasks)
-    ↓
-For each task:
-  Node.js orchestrator.js
-    ↓
-  Python agents.py - Execute specific agent
-    ↓ (agent processes & returns results)
-    ↓
-  Results stored in orchestrator
-    ↓
-Compile all results
-    ↓
-Display to user
-    ↓
-Option to save to file
-```
+---
 
 ## ⚙️ Configuration
 
-Edit `config.js` to customize:
+Edit **[config.js](file:///Users/junhapark/documents/github/aiagentorchestrator/config.js)** to customize:
 
 ```javascript
-// API settings
-gemini: {
-  apiKey: 'your-key',
-  model: 'gemini-pro',
-  maxTokens: 2048,
+ollama: {
+  baseUrl: 'http://localhost:11434',
+  model: 'mistral', // Change to 'llama3', 'gemma', etc.
+  maxTokens: 8192,
   temperature: 0.7
 }
-
-// Orchestrator behavior
-orchestrator: {
-  maxTasksPerGoal: 20,
-  taskTimeoutMs: 120000,
-  retryAttempts: 2,
-  sequentialDelay: 1000
-}
 ```
 
-## 💾 Output
-
-The system generates results in JSON format:
-
-```json
-{
-  "goal": "Your goal here",
-  "overall_strategy": "How the manager decided to approach it",
-  "tasks_completed": 3,
-  "results": {
-    "Task Name 1": { ... },
-    "Task Name 2": { ... },
-    "Task Name 3": { ... }
-  },
-  "timestamp": "2024-01-01T12:00:00.000Z"
-}
-```
-
-Results can be saved to a file automatically.
-
-## 🔧 Extending the System
-
-### Add a New Agent Type
-
-1. **Add to agents.py:**
-```python
-def my_custom_agent(data: str, api_key: str) -> Dict[str, Any]:
-    setup_gemini(api_key)
-    # Your agent logic
-    return result
-
-# Add to run_agent function:
-elif agent_type == "my_custom_agent":
-    return my_custom_agent(task_data.get("data", ""), api_key)
-```
-
-2. **Update config.js:**
-```javascript
-my_custom_agent: {
-  name: 'My Custom Agent',
-  description: 'What it does',
-  type: 'my_custom_agent'
-}
-```
-
-### Customize Agent Behavior
-
-Edit the `prompt` variable in each agent function in `agents.py` to change how agents behave.
+---
 
 ## 🐛 Troubleshooting
 
-### "API key is required"
-- Get a key from https://makersuite.google.com/app/apikey
-- Set it via environment variable or config.js
+### "Ollama is not running"
+- Make sure you downloaded and started the Ollama app.
+- Check if it's active in your menu bar/system tray or run `ollama serve` in a terminal.
 
-### "Python agent failed"
-- Make sure Python 3.8+ is installed
-- Run: `pip install -r requirements.txt`
-- Check Python path: `which python` (macOS/Linux) or `where python` (Windows)
+### "Failed to parse response" or missing fields
+- Local LLMs can sometimes output creative text instead of strict JSON. 
+- The system includes a custom `parse_truncated_json` parser in [agents.py](file:///Users/junhapark/documents/github/aiagentorchestrator/agents.py) to recover data, but using a stronger local model like `llama3` or `mistral` will yield more stable JSON outputs.
 
-### "Failed to parse agent response"
-- Check your Gemini API key is valid
-- Check internet connection
-- Check API quota/rate limits
-
-### Slow responses
-- Normal for complex tasks - may take 1-5 minutes
-- First task in a session is usually slower
-- Adjust `sequentialDelay` in config.js if needed
-
-## 📝 Notes
-
-- Agents run **sequentially** (one after another) to minimize costs
-- Each agent has access to results from previous agents
-- The Manager Agent decides the entire workflow upfront
-- Programming language recommendations are automatic based on task
-
-## 🎓 Example Use Cases
-
-- **Research & Documentation**: Researcher → Analyst → Writer
-- **Code Generation**: Requirements Analysis → Code Generation → Testing
-- **Content Creation**: Outline → Draft → Review → Polish
-- **Data Processing**: Import → Clean → Analyze → Report
-- **Project Planning**: Goal breakdown → Task assignment → Timeline creation
-
-## 📄 License
-
-MIT
+---
 
 ## 🤝 Support
 
 For issues or questions:
-1. Check the troubleshooting section
-2. Verify API key and internet connection
-3. Check logs for detailed error messages
-4. Ensure Python and Node.js versions are up to date
-
----
-
-**Happy Orchestrating! 🚀**
+1. Verify Ollama is running.
+2. Ensure you have pulled the model using `ollama pull [model-name]`.
+3. Check Node.js and Python dependencies.

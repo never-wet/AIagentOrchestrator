@@ -20,21 +20,11 @@ const askQuestion = (question) => {
 
 async function main() {
   console.log('\n╔════════════════════════════════════════════════════════╗');
-  console.log('║     Multi-Agent AI Orchestrator System v1.0           ║');
-  console.log('║          Powered by Gemini API                        ║');
+  console.log('║     Multi-Agent AI Orchestrator (Local Ollama)        ║');
+  console.log('║              No API Key Required                      ║');
   console.log('╚════════════════════════════════════════════════════════╝\n');
 
-  // Get API key
-  let apiKey = config.gemini.apiKey;
-  if (!apiKey) {
-    apiKey = await askQuestion('🔑 Enter your Gemini API key: ');
-    if (!apiKey) {
-      console.error('❌ API key is required. Get one from https://makersuite.google.com/app/apikey');
-      process.exit(1);
-    }
-  } else {
-    console.log('✅ Using API key from environment or config\n');
-  }
+  console.log('✅ Using local Ollama model\n');
 
   // Main loop
   let continueLoop = true;
@@ -52,7 +42,7 @@ async function main() {
     }
 
     // Initialize orchestrator
-    const orchestrator = new MultiAgentOrchestrator(apiKey);
+    const orchestrator = new MultiAgentOrchestrator();
 
     // Run orchestration
     const results = await orchestrator.orchestrate(userGoal);
